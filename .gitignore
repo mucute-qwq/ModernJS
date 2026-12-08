@@ -28,3 +28,4 @@ replay_pid*
 ast.json
 tokens.json
 build/
+.idea/
