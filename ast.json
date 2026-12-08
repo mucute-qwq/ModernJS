@@ -1,0 +1,42 @@
+{
+    "type": "ast.ASTNodes.Statement.Program",
+    "start": 0,
+    "end": 27,
+    "body": [
+        {
+            "type": "ast.ASTNodes.Statement.FunctionDeclaration",
+            "start": 0,
+            "end": 27,
+            "id": {
+                "type": "ast.ASTNodes.Expression.Identifier",
+                "start": 16,
+                "end": 18,
+                "name": "a"
+            },
+            "expression": false,
+            "generator": true,
+            "async": true,
+            "params": [
+                {
+                    "type": "ast.ASTNodes.Expression.Identifier",
+                    "start": 19,
+                    "end": 20,
+                    "name": "a"
+                },
+                {
+                    "type": "ast.ASTNodes.Expression.Identifier",
+                    "start": 22,
+                    "end": 23,
+                    "name": "b"
+                }
+            ],
+            "body": {
+                "type": "ast.ASTNodes.Statement.BlockStatement",
+                "start": 25,
+                "end": 27,
+                "body": []
+            }
+        }
+    ],
+    "sourceType": "module"
+}

@@ -1,0 +1,19 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {},
+    "inputFiles": [
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlinx\\kotlinx-serialization-json-jvm\\1.11.0\\kotlinx-serialization-json-jvm-1.11.0.jar"
+    ],
+    "inputFilesState": {
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlinx\\kotlinx-serialization-json-jvm\\1.11.0\\kotlinx-serialization-json-jvm-1.11.0.jar": "size 294166 mtime 2026-12-06T11:29:51.7526853Z"
+    },
+    "outputValues": {},
+    "outputFiles": [
+        "C:\\Users\\mucute-qwq\\IdeaProjects\\ModernJS\\build\\ic-cache\\classpath-snapshots\\kotlinx-serialization-json-jvm-1.11.0.jar-95cc1d5f3eacd8ba61a7a78a1913320e2ba968799c813d543599fff0cf3f031f-2.5.0.abi"
+    ],
+    "outputFilesState": {
+        "C:\\Users\\mucute-qwq\\IdeaProjects\\ModernJS\\build\\ic-cache\\classpath-snapshots\\kotlinx-serialization-json-jvm-1.11.0.jar-95cc1d5f3eacd8ba61a7a78a1913320e2ba968799c813d543599fff0cf3f031f-2.5.0.abi": "size 43972 mtime 2026-12-06T11:39:51.5362437Z"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

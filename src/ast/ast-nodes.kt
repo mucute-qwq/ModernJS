@@ -1,0 +1,322 @@
+package ast
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import token.Token
+import token.TokenType
+import token.TokenTypes
+
+data object ASTNodes {
+
+    @Serializable
+    sealed interface Expression : ASTNode {
+
+        @Serializable
+        data class SequenceExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var expressions: MutableList<Expression> = mutableListOf(),
+        ) : Expression
+
+        @Serializable
+        data class AssignmentExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var operator: String = "",
+            var left: Expression = Identifier(),
+            var right: Expression = Identifier()
+        ) : Expression
+
+        @Serializable
+        data class ConditionalExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var test: Expression = Identifier(),
+            var consequent: Expression = Identifier(),
+            var alternate: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
+        data class BinaryExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var left: Expression = Identifier(),
+            var operator: String = "",
+            var right: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
+        data class ChainExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var expression: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
+        data class CallExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var callee: Expression = Identifier(),
+            var arguments: MutableList<Expression> = mutableListOf(),
+            var optional: Boolean = false
+        ) : Expression
+
+        @Serializable
+        data class MemberExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var `object`: Expression = Identifier(),
+            var property: Expression = Identifier(),
+            var computed: Boolean = false,
+            var optional: Boolean = false
+        ) : Expression
+
+        @Serializable
+        data class UnaryExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var operator: String = "",
+            var prefix: Boolean = true,
+            var argument: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
+        data class UpdateExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var operator: String = "",
+            var prefix: Boolean = true,
+            var argument: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
+        data class AwaitExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var argument: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
+        data class YieldExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var delegate: Boolean = false,
+            var argument: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
+        data class ThisExpression(
+            override var start: Int = 0,
+            override var end: Int = 0
+        ) : Expression
+
+        @Serializable
+        data class SuperExpression(
+            override var start: Int = 0,
+            override var end: Int = 0
+        ) : Expression
+
+        @Serializable
+        data class ArrayExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var elements: MutableList<Expression?> = mutableListOf(),
+        ) : Expression
+
+        @Serializable
+        data class Identifier(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var name: String = ""
+        ) : Expression
+
+        @Serializable
+        sealed interface Literal : Expression {
+
+            @Serializable
+            data class String(
+                override var start: Int = 0,
+                override var end: Int = 0,
+                var value: kotlin.String = "",
+                var raw: kotlin.String = ""
+            ) : Literal
+
+            @Serializable
+            data class Number(
+                override var start: Int = 0,
+                override var end: Int = 0,
+                var value: Float = 0f,
+                var raw: kotlin.String = ""
+            ) : Literal
+
+            @Serializable
+            data class Boolean(
+                override var start: Int = 0,
+                override var end: Int = 0,
+                var value: kotlin.Boolean = false,
+                var raw: kotlin.String = ""
+            ) : Literal
+
+            @Serializable
+            data class Null(
+                override var start: Int = 0,
+                override var end: Int = 0
+            ) : Literal {
+
+                val value = null
+                val raw = "null"
+
+            }
+
+        }
+
+    }
+
+    @Serializable
+    sealed interface Statement : ASTNode {
+
+        @Serializable
+        data class Program(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var body: MutableList<Statement> = mutableListOf(),
+            var sourceType: SourceType = SourceType.Module
+        ) : Statement, ASTScope {
+
+            @Serializable
+            enum class SourceType {
+                @SerialName("script")
+                Script,
+
+                @SerialName("module")
+                Module,
+
+                @SerialName("commonjs")
+                Commonjs;
+            }
+
+        }
+
+
+
+        @Serializable
+        data class FunctionDeclaration(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var id: Expression.Identifier = Expression.Identifier(),
+            var expression: Boolean = false,
+            var generator: Boolean = false,
+            var async: Boolean = false,
+            var params: MutableList<Expression> = mutableListOf(),
+            var body: BlockStatement = BlockStatement(),
+        ) : Statement
+
+        @Serializable
+        data class ForStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var init: Expression? = null,
+            var test: Expression? = null,
+            var update: Expression? = null,
+            var body: BlockStatement = BlockStatement()
+        ) : Statement
+
+        @Serializable
+        data class DoWhileStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var body: BlockStatement = BlockStatement(),
+            var test: Expression = Expression.Identifier(),
+        ) : Statement
+
+        @Serializable
+        data class WhileStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var test: Expression = Expression.Identifier(),
+            var body: Statement = EmptyStatement()
+        ) : Statement
+
+        @Serializable
+        data class LabeledStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var body: Statement = EmptyStatement(),
+            var label: Expression = Expression.Identifier(),
+        ) : Statement
+
+        @Serializable
+        data class BlockStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var body: MutableList<Statement> = mutableListOf()
+        ) : Statement, ASTScope
+
+        @Serializable
+        data class EmptyStatement(
+            override var start: Int = 0,
+            override var end: Int = 0
+        ) : Statement
+
+        @Serializable
+        data class ExpressionStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var expression: Expression = Expression.Identifier(),
+        ) : Statement
+
+        @Serializable
+        data class VariableDeclaration(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var declarations: MutableList<VariableDeclarator> = mutableListOf(),
+            var kind: Kind = Kind.Var
+        ) : Statement {
+
+            @Serializable
+            enum class Kind {
+                @SerialName("var")
+                Var,
+                @SerialName("let")
+                Let,
+                @SerialName("const")
+                Const;
+
+                companion {
+
+                    fun fromTokenType(tokenType: TokenType) = when (tokenType) {
+                        TokenTypes.Keyword.Var -> Var
+                        TokenTypes.Keyword.Let -> Let
+                        TokenTypes.Keyword.Const -> Const
+                        else -> null
+                    }
+
+                    fun fromToken(token: Token) = fromTokenType(token.type)
+
+                }
+            }
+
+        }
+
+        @Serializable
+        data class VariableDeclarator(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var id: Expression.Identifier = Expression.Identifier(),
+            var init: Expression? = null,
+        ) : Statement
+
+    }
+
+}
+
+@Serializable
+sealed interface ASTNode {
+
+    var start: Int
+
+    var end: Int
+
+}
+
+sealed interface ASTScope

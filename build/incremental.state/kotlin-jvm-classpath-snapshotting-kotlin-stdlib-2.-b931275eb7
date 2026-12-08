@@ -1,0 +1,19 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {},
+    "inputFiles": [
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlin\\kotlin-stdlib\\2.4.20\\kotlin-stdlib-2.4.20.jar"
+    ],
+    "inputFilesState": {
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlin\\kotlin-stdlib\\2.4.20\\kotlin-stdlib-2.4.20.jar": "size 1853314 mtime 2026-12-05T12:43:18.9598768Z"
+    },
+    "outputValues": {},
+    "outputFiles": [
+        "C:\\Users\\mucute-qwq\\IdeaProjects\\ModernJS\\build\\ic-cache\\classpath-snapshots\\kotlin-stdlib-2.4.20.jar-ec7e797d26298dc2961d283f960a58e35136f5fbbcf4e7f9b202b9579fad5f28-2.4.20.abi"
+    ],
+    "outputFilesState": {
+        "C:\\Users\\mucute-qwq\\IdeaProjects\\ModernJS\\build\\ic-cache\\classpath-snapshots\\kotlin-stdlib-2.4.20.jar-ec7e797d26298dc2961d283f960a58e35136f5fbbcf4e7f9b202b9579fad5f28-2.4.20.abi": "size 273025 mtime 2026-12-05T12:55:44.0938689Z"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

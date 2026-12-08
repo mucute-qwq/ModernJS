@@ -1,0 +1,31 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {
+        "dependencies": "org.jetbrains.kotlin:kotlin-stdlib:2.5.0|org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0|org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0|org.jetbrains.kotlin:kotlin-stdlib:2.5.0|org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0|org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0",
+        "excludedDependencies": "",
+        "repositories": "https://repo1.maven.org/maven2|https://maven.google.com",
+        "resolveNativeTarget": "",
+        "resolvePlatform": "jvm",
+        "resolveWasmTarget": "",
+        "userCacheRoot": "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin"
+    },
+    "inputFiles": [],
+    "inputFilesState": {},
+    "outputValues": {
+        "serializedOutput": "{\"compileClasspath\":[\"C:\\\\Users\\\\mucute-qwq\\\\AppData\\\\Local\\\\JetBrains\\\\Kotlin\\\\.m2.cache\\\\org\\\\jetbrains\\\\kotlin\\\\kotlin-stdlib\\\\2.5.0\\\\kotlin-stdlib-2.5.0.jar\",\"C:\\\\Users\\\\mucute-qwq\\\\AppData\\\\Local\\\\JetBrains\\\\Kotlin\\\\.m2.cache\\\\org\\\\jetbrains\\\\kotlinx\\\\kotlinx-serialization-json-jvm\\\\1.11.0\\\\kotlinx-serialization-json-jvm-1.11.0.jar\",\"C:\\\\Users\\\\mucute-qwq\\\\AppData\\\\Local\\\\JetBrains\\\\Kotlin\\\\.m2.cache\\\\org\\\\jetbrains\\\\annotations\\\\13.0\\\\annotations-13.0.jar\",\"C:\\\\Users\\\\mucute-qwq\\\\AppData\\\\Local\\\\JetBrains\\\\Kotlin\\\\.m2.cache\\\\org\\\\jetbrains\\\\kotlinx\\\\kotlinx-serialization-core-jvm\\\\1.11.0\\\\kotlinx-serialization-core-jvm-1.11.0.jar\"],\"runtimeClasspath\":[\"C:\\\\Users\\\\mucute-qwq\\\\AppData\\\\Local\\\\JetBrains\\\\Kotlin\\\\.m2.cache\\\\org\\\\jetbrains\\\\kotlin\\\\kotlin-stdlib\\\\2.5.0\\\\kotlin-stdlib-2.5.0.jar\",\"C:\\\\Users\\\\mucute-qwq\\\\AppData\\\\Local\\\\JetBrains\\\\Kotlin\\\\.m2.cache\\\\org\\\\jetbrains\\\\kotlinx\\\\kotlinx-serialization-json-jvm\\\\1.11.0\\\\kotlinx-serialization-json-jvm-1.11.0.jar\",\"C:\\\\Users\\\\mucute-qwq\\\\AppData\\\\Local\\\\JetBrains\\\\Kotlin\\\\.m2.cache\\\\org\\\\jetbrains\\\\annotations\\\\13.0\\\\annotations-13.0.jar\",\"C:\\\\Users\\\\mucute-qwq\\\\AppData\\\\Local\\\\JetBrains\\\\Kotlin\\\\.m2.cache\\\\org\\\\jetbrains\\\\kotlinx\\\\kotlinx-serialization-core-jvm\\\\1.11.0\\\\kotlinx-serialization-core-jvm-1.11.0.jar\"],\"coordinateOverridesForPublishing\":{\"overrides\":[{\"platform\":\"JVM\",\"originalCoordinates\":{\"groupId\":\"org.jetbrains.kotlinx\",\"artifactId\":\"kotlinx-serialization-json\",\"version\":\"1.11.0\"},\"variantCoordinates\":{\"groupId\":\"org.jetbrains.kotlinx\",\"artifactId\":\"kotlinx-serialization-json-jvm\",\"version\":\"1.11.0\"}},{\"platform\":\"JVM\",\"originalCoordinates\":{\"groupId\":\"org.jetbrains.kotlinx\",\"artifactId\":\"kotlinx-serialization-core\",\"version\":\"1.11.0\"},\"variantCoordinates\":{\"groupId\":\"org.jetbrains.kotlinx\",\"artifactId\":\"kotlinx-serialization-core-jvm\",\"version\":\"1.11.0\"}}]}}"
+    },
+    "outputFiles": [
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\annotations\\13.0\\annotations-13.0.jar",
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlinx\\kotlinx-serialization-core-jvm\\1.11.0\\kotlinx-serialization-core-jvm-1.11.0.jar",
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlinx\\kotlinx-serialization-json-jvm\\1.11.0\\kotlinx-serialization-json-jvm-1.11.0.jar",
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlin\\kotlin-stdlib\\2.5.0\\kotlin-stdlib-2.5.0.jar"
+    ],
+    "outputFilesState": {
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\annotations\\13.0\\annotations-13.0.jar": "size 17536 mtime 2026-12-05T12:43:19.4140787Z",
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlin\\kotlin-stdlib\\2.5.0\\kotlin-stdlib-2.5.0.jar": "size 1906666 mtime 2026-12-05T13:00:17.9321474Z",
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlinx\\kotlinx-serialization-core-jvm\\1.11.0\\kotlinx-serialization-core-jvm-1.11.0.jar": "size 404509 mtime 2026-12-06T11:29:19.0940447Z",
+        "C:\\Users\\mucute-qwq\\AppData\\Local\\JetBrains\\Kotlin\\.m2.cache\\org\\jetbrains\\kotlinx\\kotlinx-serialization-json-jvm\\1.11.0\\kotlinx-serialization-json-jvm-1.11.0.jar": "size 294166 mtime 2026-12-06T11:29:51.7526853Z"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}
