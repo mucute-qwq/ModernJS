@@ -1,2 +1,1 @@
-*.bash linguist-language=Kotlin
-*.sh linguist-language=Kotlin
+* linguist-language=Kotlin
