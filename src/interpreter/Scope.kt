@@ -1,28 +1,24 @@
 package interpreter
 
-import visitor.NodePath
+import traverse.NodePath
 
 data class Scope(
     var parent: Scope? = null,
-    var children: MutableList<Scope> = mutableListOf(),
     var bindings: MutableList<Binding> = mutableListOf(),
+    var children: MutableList<Scope> = mutableListOf(),
 ) {
 
-    fun registerBinding(
-        path: NodePath,
-        id: String
-    ) {
-        bindings.add(Binding(path, id, this))
-    }
+    fun addBinding(path: NodePath, id: String) = bindings.add(Binding(path, id))
 
-    fun getOwnBinding(id: String): Binding? = bindings.find { it.id == id }
+    fun removeBinding(id: String) = bindings.removeIf { it.id == id }
+
+    fun getOwnBinding(id: String) = bindings.find { it.id == id }
 
     fun getBinding(id: String): Binding? = getOwnBinding(id) ?: parent?.getBinding(id)
 
-    fun hasOwnBinding(id: String): Boolean = getOwnBinding(id) != null
+    fun isTopLevelScope() = parent == null
 
-    fun hasBinding(id: String): Boolean = getBinding(id) != null
+    fun getTopLevelScope(): Scope = parent?.getTopLevelScope() ?: this
 
-    override fun toString() = "Scope(bindings=$bindings)"
 
 }

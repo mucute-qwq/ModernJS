@@ -1,1 +1,3 @@
-async function* a (a, b) {}
+var a = 10
+
+b

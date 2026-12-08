@@ -181,7 +181,7 @@ data object ASTNodes {
             override var end: Int = 0,
             var body: MutableList<Statement> = mutableListOf(),
             var sourceType: SourceType = SourceType.Module
-        ) : Statement, ASTScope {
+        ) : Statement, ASTScopeNode {
 
             @Serializable
             enum class SourceType {
@@ -250,7 +250,7 @@ data object ASTNodes {
             override var start: Int = 0,
             override var end: Int = 0,
             var body: MutableList<Statement> = mutableListOf()
-        ) : Statement, ASTScope
+        ) : Statement, ASTScopeNode
 
         @Serializable
         data class EmptyStatement(
@@ -319,4 +319,4 @@ sealed interface ASTNode {
 
 }
 
-sealed interface ASTScope
+sealed interface ASTScopeNode : ASTNode

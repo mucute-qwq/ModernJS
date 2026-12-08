@@ -1,3 +1,4 @@
+import ast.ASTNodes
 import interpreter.Interpreter
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.ClassDiscriminatorMode
@@ -6,7 +7,7 @@ import parse.Parser
 import token.Token
 import token.TokenTypes
 import tokenize.Tokenizer
-import visitor.ASTNodeVisitor
+import traverse.traverse
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.nio.file.StandardOpenOption
@@ -43,6 +44,6 @@ fun main() {
         StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING
     )
 
-    val interpreter = Interpreter()
-    interpreter.interpret(node)
+    val interpreter = Interpreter(node)
+    interpreter.interpret()
 }

@@ -1,13 +1,8 @@
 package interpreter
 
-import visitor.NodePath
+import traverse.NodePath
 
 data class Binding(
     var path: NodePath,
-    var id: String,
-    var scope: Scope,
-) {
-
-    override fun toString() = "Binding(id=$id, path=$path)"
-
-}
+    var id: String = ""
+)
