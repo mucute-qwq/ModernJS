@@ -1,0 +1,2 @@
+*.bash linguist-language=kotlin
+*.sh linguist-language=kotlin
