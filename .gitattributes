@@ -1,4 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
-*.bat linguist-language=Kotlin
-*.sh linguist-language=Kotlin
+*.bat linguist-language=kotlin
+*.sh linguist-language=kotlin
