@@ -274,7 +274,12 @@ class Traverser {
     }
 
     private fun traverseExpression(node: Expression, spec: Spec) = when (node) {
+        is AssignmentPattern -> traverseAssignmentPattern(node, spec)
+        is ObjectExpression -> traverseObjectExpression(node, spec)
+        is ObjectPattern -> traverseObjectPattern(node, spec)
+        is Property -> traverseProperty(node, spec)
         is ArrayExpression -> traverseArrayExpression(node, spec)
+        is ArrayPattern -> traverseArrayPattern(node, spec)
         is AssignmentExpression -> traverseAssignmentExpression(node, spec)
         is AwaitExpression -> traverseAwaitExpression(node, spec)
         is BinaryExpression -> traverseBinaryExpression(node, spec)
@@ -287,6 +292,43 @@ class Traverser {
         is UpdateExpression -> traverseUpdateExpression(node, spec)
         is YieldExpression -> traverseYieldExpression(node, spec)
         is Identifier, is Literal, is SuperExpression, is ThisExpression -> {}
+    }
+
+    private fun traverseAssignmentPattern(node: AssignmentPattern, spec: Spec) {
+        if (isStopped) return
+        traverse(node.left, spec)
+
+        if (isStopped) return
+        traverse(node.right, spec)
+    }
+
+    private fun traverseProperty(node: Property, spec: Spec) {
+        if (isStopped) return
+        traverse(node.key, spec)
+
+        if (isStopped) return
+        traverse(node.value, spec)
+    }
+
+    private fun traverseObjectExpression(node: ObjectExpression, spec: Spec) {
+        for (property in node.properties) {
+            if (isStopped) return
+            traverse(property, spec)
+        }
+    }
+
+    private fun traverseObjectPattern(node: ObjectPattern, spec: Spec) {
+        for (property in node.properties) {
+            if (isStopped) return
+            traverse(property, spec)
+        }
+    }
+
+    private fun traverseArrayPattern(node: ArrayPattern, spec: Spec) {
+        for (element in node.elements) {
+            if (isStopped) return
+            traverse(element, spec)
+        }
     }
 
     private fun traverseArrayExpression(node: ArrayExpression, spec: Spec) {

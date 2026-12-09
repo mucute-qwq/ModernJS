@@ -26,7 +26,9 @@ class Interpreter(
 
             enter<VariableDeclarator> { path, node ->
                 val scope = scopes.peek()
-                scope.addBinding(path, node.id.name)
+                if (node.id is Identifier) {
+                    scope.addBinding(path, (node.id as Identifier).name)
+                }
             }
 
             enter<FunctionDeclaration> { path, node ->

@@ -298,7 +298,7 @@ class Parser(
 
     fun parseVariableDeclarator(): Statement.VariableDeclarator {
         val variableDeclarator = startNode(Statement.VariableDeclarator())
-        variableDeclarator.id = parseIdentifier()
+        variableDeclarator.id = parseBindingAtom()
 
         if (eat(Operator.Assign)) variableDeclarator.init = parseMaybeAssignmentExpression()
 
@@ -486,6 +486,7 @@ class Parser(
         match(Keyword.This) -> parseThisExpression()
         match(Keyword.Super) -> parseSuperExpression()
         match(Operator.LeftBracket) -> parseArrayExpression()
+        match(Operator.LeftBrace) -> parseObjectExpression()
         match(Identifier) -> parseIdentifier()
         token.type is Literal -> parseLiteral()
 
@@ -522,6 +523,57 @@ class Parser(
         return endNode(superExpression)
     }
 
+    fun parseBindingAtom(): Expression {
+        val bindingAtom = when {
+            match(Identifier) -> parseIdentifier()
+            match(Operator.LeftBracket) -> parseArrayPattern()
+            match(Operator.LeftBrace) -> parseObjectPattern()
+            else -> unexpect()
+        }
+
+        if (match(Operator.Assign)) {
+            val assignmentPattern = startNode(Expression.AssignmentPattern())
+            assignmentPattern.left = bindingAtom
+
+            nextToken()
+            assignmentPattern.right = parseMaybeAssignmentExpression()
+            return endNode(assignmentPattern)
+        }
+
+        return bindingAtom
+    }
+
+    fun parseArrayPattern(): Expression.ArrayPattern {
+        val arrayPattern = startNode(Expression.ArrayPattern())
+        expect(Operator.LeftBracket)
+
+        while (!match(Operator.RightBracket)) {
+            if (!match(Operator.Comma)) {
+                arrayPattern.elements.add(parseBindingAtom())
+            } else {
+                arrayPattern.elements.add(null)
+            }
+            eat(Operator.Comma)
+        }
+        expect(Operator.RightBracket)
+
+        return endNode(arrayPattern)
+    }
+
+    fun parseObjectPattern(): Expression.ObjectPattern {
+        val objectPattern = startNode(Expression.ObjectPattern())
+        expect(Operator.LeftBrace)
+
+        while (!match(Operator.RightBrace)) {
+            if (!match(Operator.Comma)) {
+                objectPattern.properties.add(parseBindingProperty())
+            }
+            eat(Operator.Comma)
+        }
+        expect(Operator.RightBrace)
+        return endNode(objectPattern)
+    }
+
     fun parseArrayExpression(): Expression.ArrayExpression {
         val arrayExpression = startNode(Expression.ArrayExpression())
         expect(Operator.LeftBracket)
@@ -535,8 +587,48 @@ class Parser(
             eat(Operator.Comma)
         }
         expect(Operator.RightBracket)
-
         return endNode(arrayExpression)
+    }
+
+    fun parseObjectExpression(): Expression.ObjectExpression {
+        val objectExpression = startNode(Expression.ObjectExpression())
+        expect(Operator.LeftBrace)
+
+        while (!match(Operator.RightBrace)) {
+            if (!match(Operator.Comma)) {
+                objectExpression.properties.add(parseProperty())
+            }
+            eat(Operator.Comma)
+        }
+        expect(Operator.RightBrace)
+        return endNode(objectExpression)
+    }
+
+    fun parseProperty(): Expression.Property {
+        val property = startNode(Expression.Property())
+        property.key = parseIdentifier()
+        property.value = when {
+            eat(Operator.Colon) -> parseExpression()
+            else -> property.key
+        }
+
+        return endNode(property)
+    }
+
+    fun parseBindingProperty(): Expression.Property {
+        val property = startNode(Expression.Property())
+        property.key = parseIdentifier()
+        property.value = when {
+            eat(Operator.Assign) -> {
+                val assignmentPattern = startNodeAtNode(Expression.AssignmentPattern(), property.key)
+                assignmentPattern.left = property.key
+                assignmentPattern.right = parseMaybeAssignmentExpression()
+                endNode(assignmentPattern)
+            }
+            else -> property.key
+        }
+
+        return endNode(property)
     }
 
     fun parseIdentifier(): Expression.Identifier {

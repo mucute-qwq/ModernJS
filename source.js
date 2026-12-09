@@ -1,3 +1,1 @@
-for (var a of b) {
-
-}
+for (let {a = [], b} of b) {}

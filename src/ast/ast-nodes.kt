@@ -12,6 +12,48 @@ data object ASTNodes {
     sealed interface Expression : ASTNode {
 
         @Serializable
+        data class AssignmentPattern(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var left: Expression = Identifier(),
+            var right: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
+        data class ObjectPattern(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var properties: MutableList<Property> = mutableListOf(),
+        ) : Expression
+
+        @Serializable
+        data class ObjectExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var properties: MutableList<Property> = mutableListOf(),
+        ) : Expression
+
+        @Serializable
+        data class Property(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var method: Boolean = false,
+            var shorthand: Boolean = false,
+            var computed: Boolean = false,
+            var key: Expression = Identifier(),
+            var value: Expression = Identifier(),
+            var kind: Kind = Kind.Init,
+        ) : Expression {
+
+            @Serializable
+            enum class Kind {
+                @SerialName("init")
+                Init
+            }
+
+        }
+
+        @Serializable
         data class SequenceExpression(
             override var start: Int = 0,
             override var end: Int = 0,
@@ -118,6 +160,13 @@ data object ASTNodes {
 
         @Serializable
         data class ArrayExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var elements: MutableList<Expression?> = mutableListOf(),
+        ) : Expression
+
+        @Serializable
+        data class ArrayPattern(
             override var start: Int = 0,
             override var end: Int = 0,
             var elements: MutableList<Expression?> = mutableListOf(),
@@ -381,7 +430,7 @@ data object ASTNodes {
         data class VariableDeclarator(
             override var start: Int = 0,
             override var end: Int = 0,
-            var id: Expression.Identifier = Expression.Identifier(),
+            var id: Expression = Expression.Identifier(),
             var init: Expression? = null,
         ) : Statement
 
