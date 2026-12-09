@@ -5,12 +5,10 @@ import ast.ASTNodes.Expression
 import ast.ASTNodes.Expression.*
 import ast.ASTNodes.Statement
 import ast.ASTNodes.Statement.*
-import java.lang.System.exit
-import java.util.*
 
 class Traverser {
 
-    private val pathStack = Stack<NodePath>()
+    private val pathStack = ArrayDeque<NodePath>()
 
     private var isStopped = false
 
@@ -53,7 +51,7 @@ class Traverser {
 
         val parentPath = pathStack.lastOrNull()
         val path = NodePath(parent = parentPath, node)
-        pathStack.push(path)
+        pathStack.add(path)
         spec.enters.forEach { enter -> enter(path) }
 
         if (path.isStopped) isStopped = true
@@ -70,7 +68,7 @@ class Traverser {
             spec.exits.forEach { exit -> exit(path) }
         }
 
-        pathStack.pop()
+        pathStack.removeLast()
     }
 
     private fun traverseStatement(node: Statement, spec: Spec) = when (node) {
@@ -84,7 +82,98 @@ class Traverser {
         is VariableDeclaration -> traverseVariableDeclaration(node, spec)
         is VariableDeclarator -> traverseVariableDeclarator(node, spec)
         is WhileStatement -> traverseWhileStatement(node, spec)
-        is EmptyStatement -> {}
+        is TryStatement -> traverseTryStatement(node, spec)
+        is CatchClause -> traverseCatchClause(node, spec)
+        is IfStatement -> traverseIfStatement(node, spec)
+        is SwitchStatement -> traverseSwitchStatement(node, spec)
+        is SwitchCase -> traverseSwitchCase(node, spec)
+        is BreakStatement -> traverseBreakStatement(node, spec)
+        is ContinueStatement -> traverseContinueStatement(node, spec)
+        is ForInStatement -> traverseForInStatement(node, spec)
+        is ForOfStatement -> traverseForOfStatement(node, spec)
+        is EmptyStatement, is DebuggerStatement -> {}
+    }
+
+    private fun traverseForInStatement(node: ForInStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.left, spec)
+
+        if (isStopped) return
+        traverse(node.right, spec)
+
+        if (isStopped) return
+        traverse(node.body, spec)
+    }
+
+    private fun traverseForOfStatement(node: ForOfStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.left, spec)
+
+        if (isStopped) return
+        traverse(node.right, spec)
+
+        if (isStopped) return
+        traverse(node.body, spec)
+    }
+
+    private fun traverseBreakStatement(node: BreakStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.label, spec)
+    }
+
+    private fun traverseContinueStatement(node: ContinueStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.label, spec)
+    }
+
+    private fun traverseSwitchCase(node: SwitchCase, spec: Spec) {
+        if (isStopped) return
+        traverse(node.test, spec)
+
+        for (consequent in node.consequent) {
+            if (isStopped) return
+            traverse(consequent, spec)
+        }
+    }
+
+    private fun traverseSwitchStatement(node: SwitchStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.discriminant, spec)
+
+        for (case in node.cases) {
+            if (isStopped) return
+            traverse(case, spec)
+        }
+    }
+
+    private fun traverseIfStatement(node: IfStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.test, spec)
+
+        if (isStopped) return
+        traverse(node.consequent, spec)
+
+        if (isStopped) return
+        traverse(node.alternate, spec)
+    }
+
+    private fun traverseTryStatement(node: TryStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.handler, spec)
+
+        if (isStopped) return
+        traverse(node.block, spec)
+
+        if (isStopped) return
+        traverse(node.finalizer, spec)
+    }
+
+    private fun traverseCatchClause(node: CatchClause, spec: Spec){
+        if (isStopped) return
+        traverse(node.param, spec)
+
+        if (isStopped) return
+        traverse(node.body, spec)
     }
 
     private fun traverseBlockStatement(node: BlockStatement, spec: Spec) {

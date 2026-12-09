@@ -1,3 +1,3 @@
-var a = 10
+for (var a of b) {
 
-b
+}

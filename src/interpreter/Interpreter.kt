@@ -1,13 +1,12 @@
 package interpreter
 
 import ast.ASTNode
-import ast.ASTNodes
 import ast.ASTNodes.Expression.Identifier
 import ast.ASTNodes.Statement.FunctionDeclaration
 import ast.ASTNodes.Statement.VariableDeclarator
 import ast.ASTScopeNode
 import traverse.traverse
-import java.util.Stack
+import java.util.*
 
 class Interpreter(
     val node: ASTNode,
@@ -39,11 +38,11 @@ class Interpreter(
 
         traverse(node) {
             enter<Identifier>() { path, node ->
-                val binding = scopes.peek().getBinding(node.name) ?: error("${node.name} is not defined")
+                // val binding = scopes.peek().getBinding(node.name) ?: error("${node.name} is not defined")
             }
         }
 
-        println(scopes)
+        // println(scopes)
     }
 
 }

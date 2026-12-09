@@ -10,7 +10,6 @@ import token.TokenTypes.Identifier
 import token.TokenTypes.Keyword
 import token.TokenTypes.Literal
 import token.TokenTypes.Operator
-import java.util.*
 
 class Parser(
     val tokens: List<Token>
@@ -43,6 +42,12 @@ class Parser(
             Keyword.While -> parseWhileStatement()
             Keyword.For -> parseForStatement()
             Keyword.Function, Keyword.Async -> parseFunctionDeclaration()
+            Keyword.Try -> parseTryStatement()
+            Keyword.If -> parseIfStatement()
+            Keyword.Switch -> parseSwitchStatement()
+            Keyword.Break -> parseBreakStatement()
+            Keyword.Continue -> parseContinueStatement()
+            Keyword.Debugger -> parseDebuggerStatement()
 
             Operator.SemiColon -> parseEmptyStatement()
             Operator.LeftBrace -> parseBlockStatement()
@@ -53,6 +58,102 @@ class Parser(
 
         }
         return statement
+    }
+
+    fun parseDebuggerStatement(): Statement.DebuggerStatement {
+        val debuggerStatement = startNode(Statement.DebuggerStatement())
+        expect(Keyword.Debugger)
+        endNode(debuggerStatement)
+
+        semicolon()
+        return debuggerStatement
+    }
+
+    fun parseContinueStatement(): Statement.ContinueStatement {
+        val continueStatement = startNode(Statement.ContinueStatement())
+        expect(Keyword.Continue)
+
+        if (match(Identifier)) continueStatement.label = parseIdentifier()
+        endNode(continueStatement)
+        semicolon()
+
+        return continueStatement
+    }
+
+    fun parseBreakStatement(): Statement.BreakStatement {
+        val breakStatement = startNode(Statement.BreakStatement())
+        expect(Keyword.Break)
+
+        if (match(Identifier)) breakStatement.label = parseIdentifier()
+        endNode(breakStatement)
+
+        semicolon()
+        return breakStatement
+    }
+
+    fun parseSwitchStatement(): Statement.SwitchStatement {
+        val switchStatement = startNode(Statement.SwitchStatement())
+        expect(Keyword.Switch)
+        expect(Operator.LeftParen)
+        switchStatement.discriminant = parseExpression()
+        expect(Operator.RightParen)
+        expect(Operator.LeftBrace)
+        while (!match(Operator.RightBrace)) {
+            switchStatement.cases.add(parseSwitchCase())
+        }
+        expect(Operator.RightBrace)
+
+        return endNode(switchStatement)
+    }
+
+    fun parseSwitchCase(): Statement.SwitchCase {
+        val switchCase = startNode(Statement.SwitchCase())
+        val isDefault = match(Keyword.Default)
+        expect(Keyword.Case, Keyword.Default)
+        if (!isDefault) switchCase.test = parseExpression()
+        expect(Operator.Colon)
+
+        while (!match(Operator.RightBrace, Keyword.Case, Keyword.Default)) {
+            switchCase.consequent.add(parseStatement())
+        }
+
+        return endNode(switchCase)
+    }
+
+    fun parseIfStatement(): Statement.IfStatement {
+        val ifStatement = startNode(Statement.IfStatement())
+        expect(Keyword.If)
+        expect(Operator.LeftParen)
+        ifStatement.test = parseExpression()
+        expect(Operator.RightParen)
+        ifStatement.consequent = parseStatement()
+
+        if (eat(Keyword.Else)) ifStatement.alternate = parseStatement()
+
+        return endNode(ifStatement)
+    }
+
+    fun parseTryStatement(): Statement.TryStatement {
+        val tryStatement = startNode(Statement.TryStatement())
+        expect(Keyword.Try)
+
+        tryStatement.block = parseBlockStatement()
+        tryStatement.handler = parseCatchClause()
+
+        if (eat(Keyword.Finally)) tryStatement.finalizer = parseBlockStatement()
+
+        return endNode(tryStatement)
+    }
+
+    fun parseCatchClause(): Statement.CatchClause {
+        val catchClause = startNode(Statement.CatchClause())
+        expect(Keyword.Catch)
+        expect(Operator.LeftParen)
+        catchClause.param = parseIdentifier()
+        expect(Operator.RightParen)
+        catchClause.body = parseBlockStatement()
+
+        return endNode(catchClause)
     }
 
     fun parseFunctionDeclaration(): Statement.FunctionDeclaration {
@@ -75,17 +176,51 @@ class Parser(
         return endNode(functionDeclaration)
     }
 
-    fun parseForStatement(): Statement.ForStatement {
+    fun parseForStatement(): Statement {
         val forStatement = startNode(Statement.ForStatement())
         expect(Keyword.For)
         expect(Operator.LeftParen)
-        forStatement.init = if (eat(Operator.SemiColon)) null else parseExpression().also { expect(Operator.SemiColon) }
-        forStatement.test = if (eat(Operator.SemiColon)) null else parseExpression().also { expect(Operator.SemiColon) }
-        forStatement.update = if (match(Operator.RightParen)) null else parseExpression()
-        expect(Operator.RightParen)
-        forStatement.body = parseBlockStatement()
 
-        return forStatement
+        val init = if (match(Keyword.Var, Keyword.Let, Keyword.Const)) {
+            parseVar()
+        } else if (match(Operator.SemiColon)) {
+            null
+        } else {
+            parseExpression()
+        }
+
+        return when {
+            (init is Expression.BinaryExpression && init.operator == "in") || eat(Keyword.In) -> {
+                val binaryExpression = init as? Expression.BinaryExpression
+                val forInStatement = startNodeAtNode(Statement.ForInStatement(), forStatement)
+                forInStatement.left = binaryExpression?.left ?: init!!
+                forInStatement.right = binaryExpression?.right ?: parseExpression()
+                expect(Operator.RightParen)
+
+                forInStatement.body = parseBlockStatement()
+                endNode(forInStatement)
+            }
+
+            eat(Keyword.Of) -> {
+                val forOfStatement = startNodeAtNode(Statement.ForOfStatement(), forStatement)
+                forOfStatement.left = init!!
+                forOfStatement.right = parseExpression()
+                expect(Operator.RightParen)
+
+                forOfStatement.body = parseBlockStatement()
+                endNode(forOfStatement)
+            }
+
+            else -> {
+                forStatement.init = init
+                expect(Operator.SemiColon)
+                forStatement.test = if (eat(Operator.SemiColon)) null else parseExpression().also { expect(Operator.SemiColon) }
+                forStatement.update = if (match(Operator.RightParen)) null else parseExpression()
+                expect(Operator.RightParen)
+                forStatement.body = parseBlockStatement()
+                endNode(forStatement)
+            }
+        }
     }
 
     fun parseDoWhileStatement(): Statement.DoWhileStatement {
@@ -142,6 +277,12 @@ class Parser(
     }
 
     fun parseVariableDeclaration(): Statement.VariableDeclaration {
+        val variableDeclaration = parseVar()
+        semicolon()
+        return variableDeclaration
+    }
+
+    fun parseVar(): Statement.VariableDeclaration {
         val variableDeclaration = startNode(Statement.VariableDeclaration())
         variableDeclaration.kind = Statement.VariableDeclaration.Kind.fromToken(token)!!
         expect(Keyword.Var, Keyword.Let, Keyword.Const)
@@ -152,7 +293,6 @@ class Parser(
 
         endNode(variableDeclaration)
 
-        semicolon()
         return variableDeclaration
     }
 
@@ -222,38 +362,38 @@ class Parser(
     }
 
     private fun parseExprOps(): Expression {
-        val operators = Stack<Token>()
-        val combined = LinkedList<Any>().apply { add(parseMaybeUnaryOrUpdateExpression()) }
-        val calculator = Stack<Expression>()
+        val operators = ArrayDeque<Token>()
+        val combined = ArrayDeque<Any>().apply { add(parseMaybeUnaryOrUpdateExpression()) }
+        val calculator = ArrayDeque<Expression>()
 
         while (token.isBinary) {
-            while (operators.isNotEmpty() && operators.peek().priority >= token.priority && !token.isRightAssociative) {
-                combined.add(operators.pop())
+            while (operators.isNotEmpty() && operators.last().priority >= token.priority && !token.isRightAssociative) {
+                combined.add(operators.removeLast())
             }
-            operators.push(token)
+            operators.add(token)
 
             nextToken()
             combined.add(parseMaybeUnaryOrUpdateExpression())
         }
 
-        while (operators.isNotEmpty()) combined.add(operators.pop())
+        while (operators.isNotEmpty()) combined.add(operators.removeLast())
         while (combined.isNotEmpty()) {
             val top = combined.removeFirst()
             if (top is Expression) {
-                calculator.push(top)
+                calculator.add(top)
                 continue
             }
 
-            val rhs = calculator.pop()
-            val lhs = calculator.pop()
+            val rhs = calculator.removeLast()
+            val lhs = calculator.removeLast()
             val binaryExpression = startNodeAtNode(Expression.BinaryExpression(), lhs)
             binaryExpression.left = lhs
             binaryExpression.operator = (top as Token).raw()
             binaryExpression.right = rhs
-            calculator.push(endNode(binaryExpression))
+            calculator.add(endNode(binaryExpression))
         }
 
-        return calculator.pop()
+        return calculator.removeLast()
     }
 
     private fun parseMaybeUnaryOrUpdateExpression(): Expression {

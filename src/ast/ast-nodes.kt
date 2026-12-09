@@ -197,7 +197,86 @@ data object ASTNodes {
 
         }
 
+        @Serializable
+        data class ForOfStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var await: Boolean = false,
+            var left: ASTNode = Expression.Identifier(),
+            var right: Expression = Expression.Identifier(),
+            var body: Statement = EmptyStatement()
+        ) : Statement
 
+        @Serializable
+        data class ForInStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var left: ASTNode = Expression.Identifier(),
+            var right: Expression = Expression.Identifier(),
+            var body: Statement = EmptyStatement()
+        ) : Statement
+
+        @Serializable
+        data class DebuggerStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+        ) : Statement
+
+        @Serializable
+        data class BreakStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var label: Expression.Identifier? = null,
+        ) : Statement
+
+        @Serializable
+        data class ContinueStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var label: Expression.Identifier? = null,
+        ) : Statement
+
+        @Serializable
+        data class SwitchStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var discriminant: Expression = Expression.Identifier(),
+            var cases: MutableList<SwitchCase> = mutableListOf(),
+        ) : Statement
+
+        @Serializable
+        data class SwitchCase(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var consequent: MutableList<Statement> = mutableListOf(),
+            var test: Expression? = null,
+        ) : Statement
+
+        @Serializable
+        data class IfStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var test: Expression = Expression.Identifier(),
+            var consequent: Statement = EmptyStatement(),
+            var alternate: Statement? = null,
+        ) : Statement
+
+        @Serializable
+        data class TryStatement(
+            override var start: Int = 0,
+            override var end: Int  = 0,
+            var block: BlockStatement = BlockStatement(),
+            var handler: CatchClause = CatchClause(),
+            var finalizer: BlockStatement? = null
+        ) : Statement
+
+        @Serializable
+        data class CatchClause(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var param: Expression.Identifier = Expression.Identifier(),
+            var body: BlockStatement = BlockStatement()
+        ) : Statement
 
         @Serializable
         data class FunctionDeclaration(
@@ -215,7 +294,7 @@ data object ASTNodes {
         data class ForStatement(
             override var start: Int = 0,
             override var end: Int = 0,
-            var init: Expression? = null,
+            var init: ASTNode? = null,
             var test: Expression? = null,
             var update: Expression? = null,
             var body: BlockStatement = BlockStatement()
