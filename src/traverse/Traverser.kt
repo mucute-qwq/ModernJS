@@ -43,15 +43,21 @@ class Traverser {
     }
 
     fun traverse(
+        key: String?,
+        listKey: String? = null,
+        spec: Spec,
         node: ASTNode?,
-        spec: Spec
     ) {
         if (pathStack.isEmpty()) isStopped = false
         if (isStopped) return
 
         val parentPath = pathStack.lastOrNull()
-        val path = NodePath(parent = parentPath, node)
+        val path = NodePath(key = key, listKey = listKey, parent = parentPath, node = node)
         pathStack.add(path)
+        key?.let { key ->
+            parentPath?.keys?.put(key, path)
+        }
+
         spec.enters.forEach { enter -> enter(path) }
 
         if (path.isStopped) isStopped = true
@@ -99,131 +105,132 @@ class Traverser {
 
     private fun traverseForInStatement(node: ForInStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.left, spec)
+        traverse("left", spec = spec, node = node.left)
 
         if (isStopped) return
-        traverse(node.right, spec)
+        traverse("right", spec = spec, node = node.right)
 
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
     }
 
     private fun traverseForOfStatement(node: ForOfStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.left, spec)
+        traverse("left", spec = spec, node = node.left)
 
         if (isStopped) return
-        traverse(node.right, spec)
+        traverse("right", spec = spec, node = node.right)
 
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
     }
 
     private fun traverseReturnStatement(node: ReturnStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.argument, spec)
+        traverse("argument", spec = spec, node = node.argument)
     }
 
     private fun traverseThrowStatement(node: ThrowStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.argument, spec)
+        traverse("argument", spec = spec, node = node.argument)
     }
 
     private fun traverseWithStatement(node: WithStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.`object`, spec)
+        traverse("object", spec = spec, node = node.`object`)
 
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
     }
 
     private fun traverseBreakStatement(node: BreakStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.label, spec)
+        traverse("label", spec = spec, node = node.label)
     }
 
     private fun traverseContinueStatement(node: ContinueStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.label, spec)
+        traverse("label", spec = spec, node = node.label)
     }
 
     private fun traverseSwitchCase(node: SwitchCase, spec: Spec) {
         if (isStopped) return
-        traverse(node.test, spec)
+        traverse("test", spec = spec, node = node.test)
 
         for (consequent in node.consequent) {
             if (isStopped) return
-            traverse(consequent, spec)
+            traverse("", spec = spec, node = consequent)
         }
     }
 
     private fun traverseSwitchStatement(node: SwitchStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.discriminant, spec)
+        traverse("discriminant", spec = spec, node = node.discriminant)
 
-        for (case in node.cases) {
+        if (isStopped) return
+        for ([index, case] in node.cases.withIndex()) {
             if (isStopped) return
-            traverse(case, spec)
+            traverse(key = index.toString(), listKey = "cases", spec = spec, node = case)
         }
     }
 
     private fun traverseIfStatement(node: IfStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.test, spec)
+        traverse("test", spec = spec, node = node.test)
 
         if (isStopped) return
-        traverse(node.consequent, spec)
+        traverse("consequent", spec = spec, node = node.consequent)
 
         if (isStopped) return
-        traverse(node.alternate, spec)
+        traverse("alternate", spec = spec, node = node.alternate)
     }
 
     private fun traverseTryStatement(node: TryStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.handler, spec)
+        traverse("handler", spec = spec, node = node.handler)
 
         if (isStopped) return
-        traverse(node.block, spec)
+        traverse("block", spec = spec, node = node.block)
 
         if (isStopped) return
-        traverse(node.finalizer, spec)
+        traverse("finalizer", spec = spec, node = node.finalizer)
     }
 
-    private fun traverseCatchClause(node: CatchClause, spec: Spec){
+    private fun traverseCatchClause(node: CatchClause, spec: Spec) {
         if (isStopped) return
-        traverse(node.param, spec)
+        traverse("param", spec = spec, node = node.param)
 
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
     }
 
     private fun traverseBlockStatement(node: BlockStatement, spec: Spec) {
-        for (statement in node.body) {
+        for ([index, statement] in node.body.withIndex()) {
             if (isStopped) return
-            traverse(statement, spec)
+            traverse(key = index.toString(), listKey = "body", spec = spec, node = statement)
         }
     }
 
     private fun traverseDoWhileStatement(node: DoWhileStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
 
         if (isStopped) return
-        traverse(node.test, spec)
+        traverse("test", spec = spec, node = node.test)
     }
 
     private fun traverseForStatement(node: ForStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.init, spec)
+        traverse("init", spec = spec, node = node.init)
 
         if (isStopped) return
-        traverse(node.test, spec)
+        traverse("test", spec = spec, node = node.test)
 
         if (isStopped) return
-        traverse(node.update, spec)
+        traverse("update", spec = spec, node = node.update)
 
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
     }
 
     private fun traverseFunctionDeclaration(
@@ -231,32 +238,32 @@ class Traverser {
         spec: Spec
     ) {
         if (isStopped) return
-        traverse(node.id, spec)
+        traverse("id", spec = spec, node = node.id)
 
-        for (param in node.params) {
+        for ([index, param] in node.params.withIndex()) {
             if (isStopped) return
-            traverse(param, spec)
+            traverse(key = index.toString(), listKey = "params", spec = spec, node = param)
         }
 
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
     }
 
     private fun traverseLabeledStatement(node: LabeledStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.label, spec)
+        traverse("label", spec = spec, node = node.label)
 
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
     }
 
     private fun traverseVariableDeclaration(
         node: VariableDeclaration,
         spec: Spec
     ) {
-        for (declaration in node.declarations) {
+        for ([index, declaration] in node.declarations.withIndex()) {
             if (isStopped) return
-            traverse(declaration, spec)
+            traverse(key = index.toString(), listKey = "declarations", spec = spec, node = declaration)
         }
     }
 
@@ -265,18 +272,18 @@ class Traverser {
         spec: Spec
     ) {
         if (isStopped) return
-        traverse(node.id, spec)
+        traverse("id", spec = spec, node = node.id)
 
         if (isStopped) return
-        traverse(node.init, spec)
+        traverse("init", spec = spec, node = node.init)
     }
 
     private fun traverseWhileStatement(node: WhileStatement, spec: Spec) {
         if (isStopped) return
-        traverse(node.test, spec)
+        traverse("test", spec = spec, node = node.test)
 
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
     }
 
     private fun traverseExpressionStatement(
@@ -284,13 +291,13 @@ class Traverser {
         spec: Spec
     ) {
         if (isStopped) return
-        traverse(node.expression, spec)
+        traverse("expression", spec = spec, node = node.expression)
     }
 
     private fun traverseProgram(node: Program, spec: Spec) {
-        for (statement in node.body) {
+        for ([index, statement] in node.body.withIndex()) {
             if (isStopped) return
-            traverse(statement, spec)
+            traverse(key = index.toString(), listKey = "body", spec = spec, node = statement)
         }
     }
 
@@ -320,45 +327,45 @@ class Traverser {
 
     private fun traverseAssignmentPattern(node: AssignmentPattern, spec: Spec) {
         if (isStopped) return
-        traverse(node.left, spec)
+        traverse("left", spec = spec, node = node.left)
 
         if (isStopped) return
-        traverse(node.right, spec)
+        traverse("right", spec = spec, node = node.right)
     }
 
     private fun traverseProperty(node: Property, spec: Spec) {
         if (isStopped) return
-        traverse(node.key, spec)
+        traverse("key", spec = spec, node = node.key)
 
         if (isStopped) return
-        traverse(node.value, spec)
+        traverse("value", spec = spec, node = node.value)
     }
 
     private fun traverseObjectExpression(node: ObjectExpression, spec: Spec) {
-        for (property in node.properties) {
+        for ([index, property] in node.properties.withIndex()) {
             if (isStopped) return
-            traverse(property, spec)
+            traverse(key = index.toString(), listKey = "properties", spec = spec, node = property)
         }
     }
 
     private fun traverseObjectPattern(node: ObjectPattern, spec: Spec) {
-        for (property in node.properties) {
+        for ([index, property] in node.properties.withIndex()) {
             if (isStopped) return
-            traverse(property, spec)
+            traverse(key = index.toString(), listKey = "properties", spec = spec, node = property)
         }
     }
 
     private fun traverseArrayPattern(node: ArrayPattern, spec: Spec) {
-        for (element in node.elements) {
+        for ([index, element] in node.elements.withIndex()) {
             if (isStopped) return
-            traverse(element, spec)
+            traverse(key = index.toString(), listKey = "elements", spec = spec, node = element)
         }
     }
 
     private fun traverseArrayExpression(node: ArrayExpression, spec: Spec) {
-        for (element in node.elements) {
+        for ([index, element] in node.elements.withIndex()) {
             if (isStopped) return
-            traverse(element, spec)
+            traverse(key = index.toString(), listKey = "element", spec = spec, node = element)
         }
     }
 
@@ -367,46 +374,46 @@ class Traverser {
         spec: Spec
     ) {
         if (isStopped) return
-        traverse(node.left, spec)
+        traverse("left", spec = spec, node = node.left)
 
         if (isStopped) return
-        traverse(node.right, spec)
+        traverse("right", spec = spec, node = node.right)
     }
 
     private fun traverseAwaitExpression(node: AwaitExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.argument, spec)
+        traverse("argument", spec = spec, node = node.argument)
     }
 
     private fun traverseLogicalExpression(node: LogicalExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.left, spec)
+        traverse("left", spec = spec, node = node.left)
 
         if (isStopped) return
-        traverse(node.right, spec)
+        traverse("right", spec = spec, node = node.right)
     }
 
     private fun traverseBinaryExpression(node: BinaryExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.left, spec)
+        traverse("left", spec = spec, node = node.left)
 
         if (isStopped) return
-        traverse(node.right, spec)
+        traverse("right", spec = spec, node = node.right)
     }
 
     private fun traverseCallExpression(node: CallExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.callee, spec)
+        traverse("callee", spec = spec, node = node.callee)
 
-        for (argument in node.arguments) {
+        for ([index, argument] in node.arguments.withIndex()) {
             if (isStopped) return
-            traverse(argument, spec)
+            traverse(key = index.toString(), listKey = "arguments", spec = spec, node = argument)
         }
     }
 
     private fun traverseChainExpression(node: ChainExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.expression, spec)
+        traverse("expression", spec = spec, node = node.expression)
     }
 
     private fun traverseConditionalExpression(
@@ -414,69 +421,69 @@ class Traverser {
         spec: Spec
     ) {
         if (isStopped) return
-        traverse(node.test, spec)
+        traverse("test", spec = spec, node = node.test)
 
         if (isStopped) return
-        traverse(node.consequent, spec)
+        traverse("consequent", spec = spec, node = node.consequent)
 
         if (isStopped) return
-        traverse(node.alternate, spec)
+        traverse("alternate", spec = spec, node = node.alternate)
     }
 
     private fun traverseMemberExpression(node: MemberExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.`object`, spec)
+        traverse("object", spec = spec, node = node.`object`)
 
         if (isStopped) return
-        traverse(node.property, spec)
+        traverse("property", spec = spec, node = node.property)
     }
 
     private fun traverseSequenceExpression(
         node: SequenceExpression,
         spec: Spec
     ) {
-        for (expression in node.expressions) {
+        for ([index, expression] in node.expressions.withIndex()) {
             if (isStopped) return
-            traverse(expression, spec)
+            traverse(key = index.toString(), listKey = "expressions", spec = spec, node = expression)
         }
     }
 
     private fun traverseUnaryExpression(node: UnaryExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.argument, spec)
+        traverse("argument", spec = spec, node = node.argument)
     }
 
     private fun traverseUpdateExpression(node: UpdateExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.argument, spec)
+        traverse("argument", spec = spec, node = node.argument)
     }
 
     private fun traverseYieldExpression(node: YieldExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.argument, spec)
+        traverse("argument", spec = spec, node = node.argument)
     }
 
     private fun traverseNewExpression(node: NewExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.callee, spec)
+        traverse("callee", spec = spec, node = node.callee)
 
-        for (argument in node.arguments) {
+        for ([index, argument] in node.arguments.withIndex()) {
             if (isStopped) return
-            traverse(argument, spec)
+            traverse(key = index.toString(), listKey = "arguments", spec = spec, node = argument)
         }
     }
 
     private fun traverseFunctionExpression(node: FunctionExpression, spec: Spec) {
         if (isStopped) return
-        traverse(node.id, spec)
+        traverse("id", spec = spec, node = node.id)
 
-        for (param in node.params) {
+        for ([index, param] in node.params.withIndex()) {
             if (isStopped) return
-            traverse(param, spec)
+            traverse(key = index.toString(), listKey = "params", spec = spec, node = param)
         }
 
         if (isStopped) return
-        traverse(node.body, spec)
+        traverse("body", spec = spec, node = node.body)
     }
 
 }
@@ -486,7 +493,7 @@ fun traverse(
     initialize: Traverser.Spec.() -> Unit,
 ) {
     val traverser = Traverser()
-    traverser.traverse(node, Traverser.Spec().apply(initialize))
+    traverser.traverse(key = null, spec = Traverser.Spec().apply(initialize), node = node)
 }
 
 fun NodePath.traverse(initialize: Traverser.Spec.() -> Unit) = traverse(node, initialize)

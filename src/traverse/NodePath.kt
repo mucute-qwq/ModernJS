@@ -3,9 +3,11 @@ package traverse
 import ast.ASTNode
 
 data class NodePath(
+    var key: String? = null,
+    var listKey: String? = null,
     var parent: NodePath? = null,
     var node: ASTNode? = null,
-    var children: MutableList<NodePath> = mutableListOf()
+    var keys: MutableMap<String, NodePath> = LinkedHashMap(),
 ) {
 
     inline val parentNode: ASTNode? get() = parent?.node
@@ -33,13 +35,19 @@ data class NodePath(
     }
 
     fun remove() {
-        node = null
-        parent?.children?.remove(this)
+        key?.let { key ->
+            parent?.keys?.remove(key)
+        }
+        key = null
         parent = null
-        children.clear()
+        node = null
+        keys.clear()
+
         isSkipped = true
         isRemoved = true
     }
+
+    operator fun get(key: String) = keys[key] ?: error("$key not found")
 
     override fun toString() = "NodePath(node=$node, isSkipped=$isSkipped, isRemoved=$isRemoved)"
 

@@ -1,6 +1,7 @@
 package util
 
 import traverse.NodePath
+import value.JSValue
 
 data class Scope(
     var parent: Scope? = null,
@@ -8,7 +9,7 @@ data class Scope(
     var children: MutableList<Scope> = mutableListOf(),
 ) {
 
-    fun addBinding(path: NodePath, id: String) = bindings.add(Binding(path, id))
+    fun addBinding(path: NodePath, id: String, value: JSValue, kind: Binding.Kind) = bindings.add(Binding(path, id, value, kind))
 
     fun removeBinding(id: String) = bindings.removeIf { it.id == id }
 

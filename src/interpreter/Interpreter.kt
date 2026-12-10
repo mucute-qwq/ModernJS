@@ -1,64 +1,76 @@
 package interpreter
 
 import ast.ASTNode
-import ast.ASTNodes
-import ast.ASTNodes.Expression
-import ast.ASTNodes.Expression.BinaryExpression
-import ast.ASTNodes.Expression.Identifier
-import ast.ASTNodes.Expression.Literal
-import ast.ASTNodes.Statement.FunctionDeclaration
-import ast.ASTNodes.Statement.VariableDeclaration
+import ast.ASTNodes.Expression.*
+import ast.ASTNodes.Statement.*
 import ast.ASTScopeNode
+import traverse.NodePath
 import traverse.traverse
+import util.Binding
 import util.Scope
-import value.JSValue
-import value.JSValues
-import value.div
-import value.minus
-import value.plus
-import value.times
-import java.util.*
+import value.*
 
 class Interpreter(
     val node: ASTNode,
 ) {
 
+    private val scopes = ArrayDeque<Scope>()
+
     fun interpret(): JSValue {
-        val scopes = Stack<Scope>()
 
         traverse(node) {
+            scopes.clear()
 
             enter<ASTScopeNode> { _, _ ->
                 val parentScope = scopes.lastOrNull()
                 val scope = Scope(parentScope)
-                scopes.push(scope)
+                scopes.add(scope)
                 parentScope?.children?.add(scope)
             }
 
-            enter<VariableDeclaration> { path, node ->
-                path.skip()
-                val scope = scopes.peek()
-                for (declaration in node.declarations) {
-                    val id = declaration.id
-                    if (id is Identifier) {
-                        scope.addBinding(path, id.name)
-                    }
+            exit<VariableDeclarator> { path, node ->
+                val scope = scopes.last()
+                val id = node.id
+                val kind = (path.parentNode!! as VariableDeclaration).kind
+
+                if (id is Identifier && kind === VariableDeclaration.Kind.Var) {
+                    scope.addBinding(
+                        path,
+                        id.name,
+                        JSUndefined,
+                        Binding.Kind.Variable(kind)
+                    )
                 }
             }
 
             enter<FunctionDeclaration> { path, node ->
-                val scope = scopes.peek()
-                scope.addBinding(path, node.id.name)
+                val scope = scopes.last()
+                scope.addBinding(path, node.id.name, JSNull, Binding.Kind.Function)
             }
 
         }
 
-        var result: JSValue = JSValues.Undefined
+        var result: JSValue = JSUndefined
 
         traverse(node) {
 
-            enter<ASTNodes.Statement.ExpressionStatement> { _, node ->
-                result = calculate(node.expression)
+            exit<VariableDeclarator> { path, node ->
+                val scope = scopes.last()
+                val id = node.id
+                val kind = (path.parentNode!! as VariableDeclaration).kind
+
+                if (id is Identifier) {
+                    scope.addBinding(
+                        path,
+                        id.name,
+                        calculate(path["init"]),
+                        Binding.Kind.Variable(kind)
+                    )
+                }
+            }
+
+            exit<ExpressionStatement> { path, _ ->
+                result = calculate(path["expression"])
             }
 
         }
@@ -66,25 +78,36 @@ class Interpreter(
         return result
     }
 
-    private fun calculate(expression: Expression) = when (expression) {
-        is BinaryExpression -> calculateBinaryOrLogical(expression.left, expression.operator, expression.right)
-        is Literal.String -> JSValues.String(expression.value)
-        is Literal.Number -> JSValues.Number(expression.value)
-        is Literal.Boolean -> JSValues.Boolean(expression.value)
-        is Literal.Null -> JSValues.Null
-        else -> error("Cannot calculate expression $expression")
+    private fun calculate(path: NodePath): JSValue {
+        return when (val expression = path.node) {
+            is BinaryExpression -> calculateBinary(path)
+            is Identifier if path.parentNode !is FunctionDeclaration && path.parentNode !is VariableDeclarator -> {
+                val binding = scopes.last()
+                    .getBinding(expression.name)
+
+                binding?.value ?: error("${expression.name} is not defined")
+            }
+
+            is Literal.String -> JSString(expression.value)
+            is Literal.Number -> JSNumber(expression.value)
+            is Literal.Boolean -> JSBoolean(expression.value)
+            is Literal.Null -> JSNull
+            null -> JSUndefined
+            else -> error("Cannot calculate expression $expression")
+        }
     }
 
-    private fun calculateBinaryOrLogical(left: Expression, operator: String, right: Expression): JSValue {
-        val left = calculate(left)
-        val right = calculate(right)
+    private fun calculateBinary(path: NodePath): JSValue {
+        val node = (path.node as BinaryExpression)
+        val left = calculate(path["left"])
+        val right = calculate(path["right"])
 
-        return when (operator) {
+        return when (node.operator) {
             "+" -> left + right
             "-" -> left - right
             "*" -> left * right
             "/" -> left / right
-            else -> error("Cannot calculate operator $operator")
+            else -> error("Cannot calculate operator ${node.operator}")
         }
     }
 
