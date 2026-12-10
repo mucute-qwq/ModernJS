@@ -67,9 +67,9 @@ data object TokenTypes {
         override val content: String,
         override val operatorDescriptor: OperatorDescriptor? = null
     ) : TokenType {
-        Nullish("??", OperatorDescriptor(priority = 3, isBinary = true)),
-        Or("||", OperatorDescriptor(priority = 4, isBinary = true)),
-        And("&&", OperatorDescriptor(priority = 5, isBinary = true)),
+        Nullish("??", OperatorDescriptor(priority = 3, isLogical = true)),
+        Or("||", OperatorDescriptor(priority = 4, isLogical = true)),
+        And("&&", OperatorDescriptor(priority = 5, isLogical = true)),
         BitOr("|", OperatorDescriptor(priority = 6, isBinary = true)),
         BitXOr("^", OperatorDescriptor(priority = 7, isBinary = true)),
         BitAnd("&", OperatorDescriptor(priority = 8, isBinary = true)),
@@ -160,6 +160,7 @@ data object TokenTypes {
 data class OperatorDescriptor(
     val priority: Int = 0,
     val isBinary: Boolean = false,
+    val isLogical: Boolean = false,
     val isUnary: Boolean = false,
     val isUpdate: Boolean = false,
     val isAssign: Boolean = false,
@@ -187,6 +188,8 @@ data class Token(
 
     inline val priority get() = type.operatorDescriptor?.priority ?: 0
     inline val isBinary get() = type.operatorDescriptor?.isBinary ?: false
+
+    inline val isLogical get() = type.operatorDescriptor?.isLogical ?: false
     inline val isUnary get() = type.operatorDescriptor?.isUnary ?: false
     inline val isUpdate get() = type.operatorDescriptor?.isUpdate ?: false
     inline val isAssign get() = type.operatorDescriptor?.isAssign ?: false

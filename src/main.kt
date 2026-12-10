@@ -45,5 +45,5 @@ fun main() {
     )
 
     val interpreter = Interpreter(node)
-    interpreter.interpret()
+    println(interpreter.interpret())
 }

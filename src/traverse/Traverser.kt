@@ -72,6 +72,7 @@ class Traverser {
     }
 
     private fun traverseStatement(node: Statement, spec: Spec) = when (node) {
+        is EmptyStatement, is DebuggerStatement -> {}
         is BlockStatement -> traverseBlockStatement(node, spec)
         is DoWhileStatement -> traverseDoWhileStatement(node, spec)
         is ExpressionStatement -> traverseExpressionStatement(node, spec)
@@ -91,7 +92,9 @@ class Traverser {
         is ContinueStatement -> traverseContinueStatement(node, spec)
         is ForInStatement -> traverseForInStatement(node, spec)
         is ForOfStatement -> traverseForOfStatement(node, spec)
-        is EmptyStatement, is DebuggerStatement -> {}
+        is ReturnStatement -> traverseReturnStatement(node, spec)
+        is ThrowStatement -> traverseThrowStatement(node, spec)
+        is WithStatement -> traverseWithStatement(node, spec)
     }
 
     private fun traverseForInStatement(node: ForInStatement, spec: Spec) {
@@ -111,6 +114,24 @@ class Traverser {
 
         if (isStopped) return
         traverse(node.right, spec)
+
+        if (isStopped) return
+        traverse(node.body, spec)
+    }
+
+    private fun traverseReturnStatement(node: ReturnStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.argument, spec)
+    }
+
+    private fun traverseThrowStatement(node: ThrowStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.argument, spec)
+    }
+
+    private fun traverseWithStatement(node: WithStatement, spec: Spec) {
+        if (isStopped) return
+        traverse(node.`object`, spec)
 
         if (isStopped) return
         traverse(node.body, spec)
@@ -274,6 +295,7 @@ class Traverser {
     }
 
     private fun traverseExpression(node: Expression, spec: Spec) = when (node) {
+        is Identifier, is Literal, is SuperExpression, is ThisExpression -> {}
         is AssignmentPattern -> traverseAssignmentPattern(node, spec)
         is ObjectExpression -> traverseObjectExpression(node, spec)
         is ObjectPattern -> traverseObjectPattern(node, spec)
@@ -282,6 +304,7 @@ class Traverser {
         is ArrayPattern -> traverseArrayPattern(node, spec)
         is AssignmentExpression -> traverseAssignmentExpression(node, spec)
         is AwaitExpression -> traverseAwaitExpression(node, spec)
+        is LogicalExpression -> traverseLogicalExpression(node, spec)
         is BinaryExpression -> traverseBinaryExpression(node, spec)
         is CallExpression -> traverseCallExpression(node, spec)
         is ChainExpression -> traverseChainExpression(node, spec)
@@ -291,7 +314,8 @@ class Traverser {
         is UnaryExpression -> traverseUnaryExpression(node, spec)
         is UpdateExpression -> traverseUpdateExpression(node, spec)
         is YieldExpression -> traverseYieldExpression(node, spec)
-        is Identifier, is Literal, is SuperExpression, is ThisExpression -> {}
+        is NewExpression -> traverseNewExpression(node, spec)
+        is FunctionExpression -> traverseFunctionExpression(node, spec)
     }
 
     private fun traverseAssignmentPattern(node: AssignmentPattern, spec: Spec) {
@@ -352,6 +376,14 @@ class Traverser {
     private fun traverseAwaitExpression(node: AwaitExpression, spec: Spec) {
         if (isStopped) return
         traverse(node.argument, spec)
+    }
+
+    private fun traverseLogicalExpression(node: LogicalExpression, spec: Spec) {
+        if (isStopped) return
+        traverse(node.left, spec)
+
+        if (isStopped) return
+        traverse(node.right, spec)
     }
 
     private fun traverseBinaryExpression(node: BinaryExpression, spec: Spec) {
@@ -422,6 +454,29 @@ class Traverser {
     private fun traverseYieldExpression(node: YieldExpression, spec: Spec) {
         if (isStopped) return
         traverse(node.argument, spec)
+    }
+
+    private fun traverseNewExpression(node: NewExpression, spec: Spec) {
+        if (isStopped) return
+        traverse(node.callee, spec)
+
+        for (argument in node.arguments) {
+            if (isStopped) return
+            traverse(argument, spec)
+        }
+    }
+
+    private fun traverseFunctionExpression(node: FunctionExpression, spec: Spec) {
+        if (isStopped) return
+        traverse(node.id, spec)
+
+        for (param in node.params) {
+            if (isStopped) return
+            traverse(param, spec)
+        }
+
+        if (isStopped) return
+        traverse(node.body, spec)
     }
 
 }

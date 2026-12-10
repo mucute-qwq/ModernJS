@@ -37,7 +37,7 @@ class Parser(
 
     fun parseStatement(): Statement {
         val statement = when (token.type) {
-            Keyword.Var, Keyword.Let, Keyword.Const -> parseVariableDeclaration()
+            Keyword.Var, Keyword.Let, Keyword.Const, Keyword.Await, Keyword.Using -> parseVariableDeclaration()
             Keyword.Do -> parseDoWhileStatement()
             Keyword.While -> parseWhileStatement()
             Keyword.For -> parseForStatement()
@@ -48,6 +48,9 @@ class Parser(
             Keyword.Break -> parseBreakStatement()
             Keyword.Continue -> parseContinueStatement()
             Keyword.Debugger -> parseDebuggerStatement()
+            Keyword.Return -> parseReturnStatement()
+            Keyword.Throw -> parseThrowStatement()
+            Keyword.With -> parseWithStatement()
 
             Operator.SemiColon -> parseEmptyStatement()
             Operator.LeftBrace -> parseBlockStatement()
@@ -67,6 +70,39 @@ class Parser(
 
         semicolon()
         return debuggerStatement
+    }
+
+    fun parseReturnStatement(): Statement.ReturnStatement {
+        val returnStatement = startNode(Statement.ReturnStatement())
+        expect(Keyword.Return)
+        if (!canInsertSemicolon()) {
+            returnStatement.argument = parseExpression()
+        }
+
+        endNode(returnStatement)
+        semicolon()
+        return returnStatement
+    }
+
+    fun parseThrowStatement(): Statement.ThrowStatement {
+        val throwStatement = startNode(Statement.ThrowStatement())
+        expect(Keyword.Throw)
+        throwStatement.argument = parseExpression()
+
+        endNode(throwStatement)
+        semicolon()
+        return throwStatement
+    }
+
+    fun parseWithStatement(): Statement.WithStatement {
+        val withStatement = startNode(Statement.WithStatement())
+        expect(Keyword.With)
+        expect(Operator.LeftParen)
+        withStatement.`object` = parseExpression()
+        expect(Operator.RightParen)
+        withStatement.body = parseStatement()
+
+        return endNode(withStatement)
     }
 
     fun parseContinueStatement(): Statement.ContinueStatement {
@@ -138,9 +174,12 @@ class Parser(
         expect(Keyword.Try)
 
         tryStatement.block = parseBlockStatement()
-        tryStatement.handler = parseCatchClause()
+        tryStatement.handler = if (match(Keyword.Catch)) parseCatchClause() else null
 
-        if (eat(Keyword.Finally)) tryStatement.finalizer = parseBlockStatement()
+        if (tryStatement.handler == null || match(Keyword.Finally)) {
+            expect(Keyword.Finally)
+            tryStatement.finalizer = parseBlockStatement()
+        }
 
         return endNode(tryStatement)
     }
@@ -159,9 +198,8 @@ class Parser(
     fun parseFunctionDeclaration(): Statement.FunctionDeclaration {
         val functionDeclaration = startNode(Statement.FunctionDeclaration())
         functionDeclaration.expression = false
-        functionDeclaration.async = match(Keyword.Async)
+        functionDeclaration.async = eat(Keyword.Async)
 
-        eat(Keyword.Async)
         expect(Keyword.Function)
         functionDeclaration.generator = eat(Operator.Mul)
         functionDeclaration.id = parseIdentifier()
@@ -214,7 +252,8 @@ class Parser(
             else -> {
                 forStatement.init = init
                 expect(Operator.SemiColon)
-                forStatement.test = if (eat(Operator.SemiColon)) null else parseExpression().also { expect(Operator.SemiColon) }
+                forStatement.test =
+                    if (eat(Operator.SemiColon)) null else parseExpression().also { expect(Operator.SemiColon) }
                 forStatement.update = if (match(Operator.RightParen)) null else parseExpression()
                 expect(Operator.RightParen)
                 forStatement.body = parseBlockStatement()
@@ -284,12 +323,16 @@ class Parser(
 
     fun parseVar(): Statement.VariableDeclaration {
         val variableDeclaration = startNode(Statement.VariableDeclaration())
-        variableDeclaration.kind = Statement.VariableDeclaration.Kind.fromToken(token)!!
-        expect(Keyword.Var, Keyword.Let, Keyword.Const)
+        variableDeclaration.kind = Statement.VariableDeclaration.Kind.fromToken(token, tokenAt(1))!!
+        if (eat(Keyword.Await)) {
+            expect(Keyword.Using)
+        } else {
+            expect(Keyword.Var, Keyword.Let, Keyword.Const, Keyword.Using)
+        }
 
         do {
             variableDeclaration.declarations.add(parseVariableDeclarator())
-        } while(!isEof() && eat(Operator.Comma))
+        } while (!isEof() && eat(Operator.Comma))
 
         endNode(variableDeclaration)
 
@@ -366,7 +409,7 @@ class Parser(
         val combined = ArrayDeque<Any>().apply { add(parseMaybeUnaryOrUpdateExpression()) }
         val calculator = ArrayDeque<Expression>()
 
-        while (token.isBinary) {
+        while (token.isBinary || token.isLogical) {
             while (operators.isNotEmpty() && operators.last().priority >= token.priority && !token.isRightAssociative) {
                 combined.add(operators.removeLast())
             }
@@ -384,13 +427,32 @@ class Parser(
                 continue
             }
 
+
             val rhs = calculator.removeLast()
             val lhs = calculator.removeLast()
-            val binaryExpression = startNodeAtNode(Expression.BinaryExpression(), lhs)
-            binaryExpression.left = lhs
-            binaryExpression.operator = (top as Token).raw()
-            binaryExpression.right = rhs
-            calculator.add(endNode(binaryExpression))
+            val operatorToken = (top as Token)
+
+            val expression = when {
+
+                operatorToken.isBinary -> {
+                    val binaryExpression = startNodeAtNode(Expression.BinaryExpression(), lhs)
+                    binaryExpression.left = lhs
+                    binaryExpression.operator = top.raw()
+                    binaryExpression.right = rhs
+                    endNode(binaryExpression)
+                }
+
+                operatorToken.isLogical -> {
+                    val logicalExpression = startNodeAtNode(Expression.LogicalExpression(), lhs)
+                    logicalExpression.left = lhs
+                    logicalExpression.operator = top.raw()
+                    logicalExpression.right = rhs
+                    endNode(logicalExpression)
+                }
+
+                else -> unexpect()
+            }
+            calculator.add(expression)
         }
 
         return calculator.removeLast()
@@ -482,9 +544,11 @@ class Parser(
     private fun parseExprAtom() = when {
         eat(Operator.LeftParen) -> parseExpression().also { expect(Operator.RightParen) }
         match(Keyword.Await) -> parseAwaitExpression()
+        match(Keyword.New) -> parseNewExpression()
         match(Keyword.Yield) -> parseYieldExpression()
         match(Keyword.This) -> parseThisExpression()
         match(Keyword.Super) -> parseSuperExpression()
+        match(Keyword.Async, Keyword.Function) -> parseFunctionExpression()
         match(Operator.LeftBracket) -> parseArrayExpression()
         match(Operator.LeftBrace) -> parseObjectExpression()
         match(Identifier) -> parseIdentifier()
@@ -499,6 +563,32 @@ class Parser(
 
         awaitExpression.argument = parseExpression()
         return endNode(awaitExpression)
+    }
+
+    fun parseNewExpression(): Expression.NewExpression {
+        val newExpression = startNode(Expression.NewExpression())
+        expect(Keyword.New)
+
+        var callee = parseExpression()
+        var arguments = mutableListOf<Expression>()
+        if (callee is Expression.CallExpression) {
+            arguments = callee.arguments
+            callee = callee.callee
+        }
+
+        if (eat(Operator.LeftParen)) {
+            while (!match(Operator.RightParen)) {
+                if (!match(Operator.Comma)) {
+                    arguments.add(parseMaybeAssignmentExpression())
+                }
+                eat(Operator.Comma)
+            }
+            expect(Operator.RightBracket)
+        }
+        newExpression.callee = callee
+        newExpression.arguments = arguments
+
+        return endNode(newExpression)
     }
 
     fun parseYieldExpression(): Expression.YieldExpression {
@@ -523,24 +613,30 @@ class Parser(
         return endNode(superExpression)
     }
 
-    fun parseBindingAtom(): Expression {
-        val bindingAtom = when {
-            match(Identifier) -> parseIdentifier()
-            match(Operator.LeftBracket) -> parseArrayPattern()
-            match(Operator.LeftBrace) -> parseObjectPattern()
-            else -> unexpect()
+    fun parseFunctionExpression(): Expression.FunctionExpression {
+        val functionExpression = startNode(Expression.FunctionExpression())
+        functionExpression.expression = false
+        functionExpression.async = eat(Keyword.Async)
+
+        expect(Keyword.Function)
+        functionExpression.generator = eat(Operator.Mul)
+        functionExpression.id = if (match(Identifier)) parseIdentifier() else null
+        expect(Operator.LeftParen)
+        while (!match(Operator.RightParen)) {
+            functionExpression.params.add(parseMaybeAssignmentExpression())
+            if (!eat(Operator.Comma)) break
         }
+        expect(Operator.RightParen)
+        functionExpression.body = parseBlockStatement()
 
-        if (match(Operator.Assign)) {
-            val assignmentPattern = startNode(Expression.AssignmentPattern())
-            assignmentPattern.left = bindingAtom
+        return endNode(functionExpression)
+    }
 
-            nextToken()
-            assignmentPattern.right = parseMaybeAssignmentExpression()
-            return endNode(assignmentPattern)
-        }
-
-        return bindingAtom
+    fun parseBindingAtom() = when {
+        match(Identifier) -> parseIdentifier()
+        match(Operator.LeftBracket) -> parseArrayPattern()
+        match(Operator.LeftBrace) -> parseObjectPattern()
+        else -> unexpect()
     }
 
     fun parseArrayPattern(): Expression.ArrayPattern {
@@ -625,6 +721,7 @@ class Parser(
                 assignmentPattern.right = parseMaybeAssignmentExpression()
                 endNode(assignmentPattern)
             }
+
             else -> property.key
         }
 
@@ -687,16 +784,23 @@ class Parser(
         return endNode(nullLiteral)
     }
 
+    private fun canInsertSemicolon(): Boolean {
+        if (match(Operator.SemiColon, TokenTypes.Eof, Operator.RightBrace)) {
+            return true
+        }
+
+        if (tokenAt(-1).line < token.line) {
+            return true
+        }
+
+        return false
+    }
+
     private fun semicolon() {
-
-        if (eat(Operator.SemiColon) || match(TokenTypes.Eof, Operator.RightBrace)) {
+        if (canInsertSemicolon()) {
+            eat(Operator.SemiColon)
             return
         }
-
-        if (tokenAt( -1).line < token.line) {
-            return
-        }
-
 
         unexpect()
     }

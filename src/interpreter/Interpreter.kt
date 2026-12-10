@@ -1,18 +1,29 @@
 package interpreter
 
 import ast.ASTNode
+import ast.ASTNodes
+import ast.ASTNodes.Expression
+import ast.ASTNodes.Expression.BinaryExpression
 import ast.ASTNodes.Expression.Identifier
+import ast.ASTNodes.Expression.Literal
 import ast.ASTNodes.Statement.FunctionDeclaration
-import ast.ASTNodes.Statement.VariableDeclarator
+import ast.ASTNodes.Statement.VariableDeclaration
 import ast.ASTScopeNode
 import traverse.traverse
+import util.Scope
+import value.JSValue
+import value.JSValues
+import value.div
+import value.minus
+import value.plus
+import value.times
 import java.util.*
 
 class Interpreter(
     val node: ASTNode,
 ) {
 
-    fun interpret() {
+    fun interpret(): JSValue {
         val scopes = Stack<Scope>()
 
         traverse(node) {
@@ -24,10 +35,14 @@ class Interpreter(
                 parentScope?.children?.add(scope)
             }
 
-            enter<VariableDeclarator> { path, node ->
+            enter<VariableDeclaration> { path, node ->
+                path.skip()
                 val scope = scopes.peek()
-                if (node.id is Identifier) {
-                    scope.addBinding(path, (node.id as Identifier).name)
+                for (declaration in node.declarations) {
+                    val id = declaration.id
+                    if (id is Identifier) {
+                        scope.addBinding(path, id.name)
+                    }
                 }
             }
 
@@ -38,13 +53,39 @@ class Interpreter(
 
         }
 
+        var result: JSValue = JSValues.Undefined
+
         traverse(node) {
-            enter<Identifier>() { path, node ->
-                // val binding = scopes.peek().getBinding(node.name) ?: error("${node.name} is not defined")
+
+            enter<ASTNodes.Statement.ExpressionStatement> { _, node ->
+                result = calculate(node.expression)
             }
+
         }
 
-        // println(scopes)
+        return result
+    }
+
+    private fun calculate(expression: Expression) = when (expression) {
+        is BinaryExpression -> calculateBinaryOrLogical(expression.left, expression.operator, expression.right)
+        is Literal.String -> JSValues.String(expression.value)
+        is Literal.Number -> JSValues.Number(expression.value)
+        is Literal.Boolean -> JSValues.Boolean(expression.value)
+        is Literal.Null -> JSValues.Null
+        else -> error("Cannot calculate expression $expression")
+    }
+
+    private fun calculateBinaryOrLogical(left: Expression, operator: String, right: Expression): JSValue {
+        val left = calculate(left)
+        val right = calculate(right)
+
+        return when (operator) {
+            "+" -> left + right
+            "-" -> left - right
+            "*" -> left * right
+            "/" -> left / right
+            else -> error("Cannot calculate operator $operator")
+        }
     }
 
 }

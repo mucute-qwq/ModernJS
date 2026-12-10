@@ -1,4 +1,4 @@
-package interpreter
+package util
 
 import traverse.NodePath
 
@@ -15,6 +15,10 @@ data class Scope(
     fun getOwnBinding(id: String) = bindings.find { it.id == id }
 
     fun getBinding(id: String): Binding? = getOwnBinding(id) ?: parent?.getBinding(id)
+
+    fun hasOwnBinding(id: String) = getOwnBinding(id) != null
+
+    fun hasBinding(id: String) = getBinding(id) != null
 
     fun isTopLevelScope() = parent == null
 

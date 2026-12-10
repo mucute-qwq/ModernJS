@@ -4,12 +4,24 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import token.Token
 import token.TokenType
-import token.TokenTypes
+import token.TokenTypes.Keyword
 
 data object ASTNodes {
 
     @Serializable
     sealed interface Expression : ASTNode {
+
+        @Serializable
+        data class FunctionExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var id: Identifier? = null,
+            var expression: Boolean = false,
+            var generator: Boolean = false,
+            var async: Boolean = false,
+            var params: MutableList<Expression> = mutableListOf(),
+            var body: Statement.BlockStatement = Statement.BlockStatement()
+        ) : Expression
 
         @Serializable
         data class AssignmentPattern(
@@ -79,6 +91,15 @@ data object ASTNodes {
         ) : Expression
 
         @Serializable
+        data class LogicalExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var left: Expression = Identifier(),
+            var operator: String = "",
+            var right: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
         data class BinaryExpression(
             override var start: Int = 0,
             override var end: Int = 0,
@@ -136,6 +157,14 @@ data object ASTNodes {
             override var start: Int = 0,
             override var end: Int = 0,
             var argument: Expression = Identifier(),
+        ) : Expression
+
+        @Serializable
+        data class NewExpression(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var callee: Expression = Identifier(),
+            var arguments: MutableList<Expression> = mutableListOf(),
         ) : Expression
 
         @Serializable
@@ -247,6 +276,28 @@ data object ASTNodes {
         }
 
         @Serializable
+        data class WithStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var `object`: Expression = Expression.Identifier(),
+            var body: Statement = EmptyStatement(),
+        ) : Statement
+
+        @Serializable
+        data class ThrowStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var argument: Expression = Expression.Identifier(),
+        ) : Statement
+
+        @Serializable
+        data class ReturnStatement(
+            override var start: Int = 0,
+            override var end: Int = 0,
+            var argument: Expression? = null,
+        ) : Statement
+
+        @Serializable
         data class ForOfStatement(
             override var start: Int = 0,
             override var end: Int = 0,
@@ -315,7 +366,7 @@ data object ASTNodes {
             override var start: Int = 0,
             override var end: Int  = 0,
             var block: BlockStatement = BlockStatement(),
-            var handler: CatchClause = CatchClause(),
+            var handler: CatchClause? = null,
             var finalizer: BlockStatement? = null
         ) : Statement
 
@@ -408,18 +459,24 @@ data object ASTNodes {
                 @SerialName("let")
                 Let,
                 @SerialName("const")
-                Const;
+                Const,
+                @SerialName("using")
+                Using,
+                @SerialName("await using")
+                AwaitUsing;
 
                 companion {
 
-                    fun fromTokenType(tokenType: TokenType) = when (tokenType) {
-                        TokenTypes.Keyword.Var -> Var
-                        TokenTypes.Keyword.Let -> Let
-                        TokenTypes.Keyword.Const -> Const
+                    fun fromTokenType(tokenType: TokenType, nextTokenType: TokenType) = when (tokenType) {
+                        Keyword.Var -> Var
+                        Keyword.Let -> Let
+                        Keyword.Const -> Const
+                        Keyword.Using -> Using
+                        Keyword.Await if nextTokenType === Keyword.Using -> AwaitUsing
                         else -> null
                     }
 
-                    fun fromToken(token: Token) = fromTokenType(token.type)
+                    fun fromToken(token: Token, nextToken: Token) = fromTokenType(token.type, nextToken.type)
 
                 }
             }
