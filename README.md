@@ -1,2 +1,2 @@
-# ModernJS
-An uncomplicated JavaScript interpreter implementation written in Kotlin
+# JSParser
+An uncomplicated JavaScript parser implementation written in Kotlin

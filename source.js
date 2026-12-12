@@ -1,3 +1,8 @@
-let a = 10
-let b = 20
-a + b * 10 / 3
+a
+b
+
+var a = 10, b = 50
+
+function A() {
+
+}

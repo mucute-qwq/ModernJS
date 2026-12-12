@@ -1,5 +1,3 @@
-import ast.ASTNodes
-import interpreter.Interpreter
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.ClassDiscriminatorMode
 import kotlinx.serialization.json.Json
@@ -7,7 +5,6 @@ import parse.Parser
 import token.Token
 import token.TokenTypes
 import tokenize.Tokenizer
-import traverse.traverse
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.nio.file.StandardOpenOption
@@ -43,7 +40,4 @@ fun main() {
         Paths.get("ast.json"), json.encodeToString(node),
         StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING
     )
-
-    val interpreter = Interpreter(node)
-    println(interpreter.interpret())
 }

@@ -259,7 +259,7 @@ data object ASTNodes {
             override var end: Int = 0,
             var body: MutableList<Statement> = mutableListOf(),
             var sourceType: SourceType = SourceType.Module
-        ) : Statement, ASTScopeNode {
+        ) : Statement {
 
             @Serializable
             enum class SourceType {
